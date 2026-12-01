@@ -1,0 +1,25 @@
+[
+  {
+    "firstName": "Адміністратор",
+    "lastName": "OLX",
+    "email": "admin@example.com",
+    "password": "Admin123",
+    "roles": [ "Admin", "User" ]
+  },
+  {
+    "firstName": "Іван",
+    "lastName": "Петренко",
+    "email": "ivan@example.com",
+    "password": "User123",
+    "phoneNumber": "+380501112233",
+    "roles": [ "User" ]
+  },
+  {
+    "firstName": "Олена",
+    "lastName": "Коваль",
+    "email": "olena@example.com",
+    "password": "User123",
+    "phoneNumber": "+380674445566",
+    "roles": [ "User" ]
+  }
+]
