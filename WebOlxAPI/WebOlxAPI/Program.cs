@@ -2,7 +2,10 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using WebOlxAPI.Data;
+using Quartz;
 using WebOlxAPI.Data.Entities.Identity;
+using WebOlxAPI.Data.Seed;
+using WebOlxAPI.Jobs;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,6 +25,19 @@ builder.Services.AddIdentity<UserEntity, RoleEntity>(options =>
     })
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders();
+
+builder.Services.AddScoped<IDbSeeder, DbSeeder>();
+
+// Quartz runs SeedJob once, in the background, right after the app starts.
+builder.Services.AddQuartz(q =>
+{
+    q.AddJob<SeedJob>(job => job.WithIdentity(SeedJob.Key));
+    q.AddTrigger(trigger => trigger
+        .ForJob(SeedJob.Key)
+        .WithIdentity($"{nameof(SeedJob)}-trigger")
+        .StartNow());
+});
+builder.Services.AddQuartzHostedService(options => options.WaitForJobsToComplete = true);
 
 builder.Services.AddControllers();
 
