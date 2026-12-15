@@ -3,11 +3,17 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using WebOlxAPI.Data;
 using Quartz;
+using Serilog;
 using WebOlxAPI.Data.Entities.Identity;
 using WebOlxAPI.Data.Seed;
 using WebOlxAPI.Jobs;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Serilog replaces the default logging; settings come from the "Serilog" section of appsettings.
+builder.Services.AddSerilog((services, logger) => logger
+    .ReadFrom.Configuration(builder.Configuration)
+    .ReadFrom.Services(services));
 
 // Add services to the container.
 
@@ -87,6 +93,8 @@ builder.Services.AddOpenApi();
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseSerilogRequestLogging();
+
 app.MapOpenApi();
 
 app.UseSwaggerUI(options =>
