@@ -17,12 +17,12 @@ public class DbSeeder(
 
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
-    public async Task SeedAsync(CancellationToken cancellationToken = default)
+    public async Task SeedAsync()
     {
-        await context.Database.MigrateAsync(cancellationToken);
+        await context.Database.MigrateAsync();
 
         await SeedRolesAsync();
-        await SeedUsersAsync(cancellationToken);
+        await SeedUsersAsync();
     }
 
     private async Task SeedRolesAsync()
@@ -37,7 +37,7 @@ public class DbSeeder(
         }
     }
 
-    private async Task SeedUsersAsync(CancellationToken cancellationToken)
+    private async Task SeedUsersAsync()
     {
         if (!File.Exists(UsersFilePath))
         {
@@ -46,12 +46,10 @@ public class DbSeeder(
         }
 
         await using var stream = File.OpenRead(UsersFilePath);
-        var users = await JsonSerializer.DeserializeAsync<List<UserSeedModel>>(stream, JsonOptions, cancellationToken) ?? [];
+        var users = await JsonSerializer.DeserializeAsync<List<UserSeedModel>>(stream, JsonOptions) ?? [];
 
         foreach (var model in users)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-
             if (await userManager.FindByEmailAsync(model.Email) is not null)
                 continue;
 
