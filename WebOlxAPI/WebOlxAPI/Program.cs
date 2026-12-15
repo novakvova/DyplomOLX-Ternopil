@@ -1,5 +1,8 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using WebOlxAPI.Data;
 using Quartz;
@@ -7,6 +10,8 @@ using Serilog;
 using WebOlxAPI.Data.Entities.Identity;
 using WebOlxAPI.Data.Seed;
 using WebOlxAPI.Jobs;
+using WebOlxAPI.Options;
+using WebOlxAPI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,6 +37,42 @@ builder.Services.AddIdentity<UserEntity, RoleEntity>(options =>
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders();
 
+// JWT: the API issues its own access tokens; refresh tokens are stored (hashed) in the database.
+builder.Services.AddOptions<JwtOptions>()
+    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+
+var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
+
+// AddIdentity makes cookies the default scheme, so JWT Bearer must be set as default explicitly.
+builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+    })
+    .AddJwtBearer(options =>
+    {
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtOptions.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtOptions.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = JwtTokenService.CreateSigningKey(jwtOptions.Key),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.FromSeconds(30),
+            NameClaimType = JwtRegisteredClaimNames.Sub,
+            RoleClaimType = JwtTokenService.RoleClaimType,
+        };
+    });
+
+builder.Services.AddAuthorization();
+
+builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IDbSeeder, DbSeeder>();
 
 // Quartz runs SeedJob once, in the background, right after the app starts.
@@ -103,6 +144,7 @@ app.UseSwaggerUI(options =>
     options.OAuthUsePkce();
 });
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

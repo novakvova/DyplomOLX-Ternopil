@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201172250_Add Identity Tabels";
+    public override string LastMigrationId => "20261215171213_AddRefreshTokens";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -92,6 +92,41 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("UserId", "LoginProvider", "Name");
 
                 b.ToTable("UserTokens");
+            });
+
+        modelBuilder.Entity("WebOlxAPI.Data.Entities.Identity.RefreshTokenEntity", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("DateCreated")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime>("DateExpires")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTime?>("DateRevoked")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .HasColumnType("character varying(64)");
+
+                b.Property<long>("UserId")
+                    .HasColumnType("bigint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("UserId");
+
+                b.ToTable("RefreshTokens");
             });
 
         modelBuilder.Entity("WebOlxAPI.Data.Entities.Identity.RoleEntity", b =>
@@ -268,6 +303,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("WebOlxAPI.Data.Entities.Identity.RefreshTokenEntity", b =>
+            {
+                b.HasOne("WebOlxAPI.Data.Entities.Identity.UserEntity", "User")
+                    .WithMany("RefreshTokens")
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("User");
+            });
+
         modelBuilder.Entity("WebOlxAPI.Data.Entities.Identity.UserLoginEntity", b =>
             {
                 b.HasOne("WebOlxAPI.Data.Entities.Identity.UserEntity", "User")
@@ -305,6 +351,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("WebOlxAPI.Data.Entities.Identity.UserEntity", b =>
             {
+                b.Navigation("RefreshTokens");
+
                 b.Navigation("UserLogins");
 
                 b.Navigation("UserRoles");

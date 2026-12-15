@@ -19,4 +19,6 @@ public class UserEntity : IdentityUser<long>
     public ICollection<UserRoleEntity> UserRoles { get; set; } = [];
 
     public ICollection<UserLoginEntity> UserLogins { get; set; } = [];
+
+    public ICollection<RefreshTokenEntity> RefreshTokens { get; set; } = [];
 }
