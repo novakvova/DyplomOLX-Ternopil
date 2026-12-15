@@ -10,6 +10,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         IdentityUserClaim<long>, UserRoleEntity, UserLoginEntity,
         IdentityRoleClaim<long>, IdentityUserToken<long>>(options)
 {
+    public DbSet<RefreshTokenEntity> RefreshTokens => Set<RefreshTokenEntity>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         // Identity's own mapping must run first; our configurations refine it.
