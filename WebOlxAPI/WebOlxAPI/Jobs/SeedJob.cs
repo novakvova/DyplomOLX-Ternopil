@@ -14,7 +14,7 @@ public class SeedJob(IDbSeeder seeder, ILogger<SeedJob> logger) : IJob
         logger.LogInformation("Database seed started");
         try
         {
-            await seeder.SeedAsync(cancellationToken);
+            await seeder.SeedAsync();
             logger.LogInformation("Database seed finished");
         }
         catch (Exception ex)
